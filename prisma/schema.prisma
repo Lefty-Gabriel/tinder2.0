@@ -1,0 +1,152 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile       Profile?
+  subscription  Subscription?
+  location      Location?
+  photos        Media[]
+  likesSent     Like[]        @relation("likesSent")
+  likesReceived Like[]        @relation("likesReceived")
+}
+
+model Profile {
+  id          String  @id @default(uuid())
+  userId      String  @unique
+  name        String
+  age         Int
+  description String  @db.VarChar(500)
+  weight      Float?
+  height      Float?
+  nationality String?
+  gender      String
+  city        String
+  country     String
+
+  zodiac     String?
+  hobby      String?
+  profession String?
+  interests  String[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([gender])
+  @@index([city])
+  @@index([country])
+}
+
+model Location {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  lat       Float
+  lng       Float
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Like {
+  id         String   @id @default(uuid())
+  fromUserId String
+  toUserId   String
+  type       LikeType
+  createdAt  DateTime @default(now())
+
+  userSent     User @relation("likesSent", fields: [fromUserId], references: [id])
+  userReceived User @relation("likesReceived", fields: [toUserId], references: [id])
+
+  @@unique([fromUserId, toUserId])
+}
+
+enum LikeType {
+  LIKE
+  DISLIKE
+  SUPERLIKE
+}
+
+model Match {
+  id        String   @id @default(uuid())
+  user1Id   String
+  user2Id   String
+  createdAt DateTime @default(now())
+
+  chat Chat?
+
+  @@unique([user1Id, user2Id])
+}
+
+model Chat {
+  id        String   @id @default(uuid())
+  matchId   String   @unique
+  createdAt DateTime @default(now())
+
+  match    Match     @relation(fields: [matchId], references: [id])
+  messages Message[]
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  chatId    String
+  senderId  String
+  content   String
+  createdAt DateTime @default(now())
+
+  chat Chat @relation(fields: [chatId], references: [id])
+}
+
+model Subscription {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  plan         PlanType
+  messageLimit Int
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+enum PlanType {
+  FREE
+  GOLD
+}
+
+model Media {
+  id     String    @id @default(uuid())
+  userId String
+  url    String
+  type   MediaType
+  order  Int?
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+model Block {
+  id        String @id @default(uuid())
+  blockerId String
+  blockedId String
+
+  @@unique([blockerId, blockedId])
+}
